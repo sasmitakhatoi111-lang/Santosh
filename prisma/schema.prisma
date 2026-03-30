@@ -1,0 +1,108 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  username     String     @unique
+  email        String     @unique
+  passwordHash String
+  bio          String?
+  reputation   Int        @default(0)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  questions    Question[]
+  answers      Answer[]
+  votes        Vote[]
+  follows      TopicFollow[]
+
+  @@index([createdAt])
+}
+
+model Topic {
+  id          String        @id @default(cuid())
+  slug        String        @unique
+  title       String
+  description String
+  createdAt   DateTime      @default(now())
+  questions   Question[]
+  followers   TopicFollow[]
+
+  @@index([slug])
+}
+
+model Question {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  title       String
+  description String
+  userId      String
+  topicId     String
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  views       Int        @default(0)
+  voteScore   Int        @default(0)
+  user        User       @relation(fields: [userId], references: [id])
+  topic       Topic      @relation(fields: [topicId], references: [id])
+  tags        Tag[]
+  answers     Answer[]
+  votes       Vote[]
+
+  @@index([slug])
+  @@index([createdAt])
+  @@index([voteScore])
+}
+
+model Answer {
+  id          String    @id @default(cuid())
+  questionId  String
+  userId      String
+  body        String
+  isAccepted  Boolean   @default(false)
+  voteScore   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  question    Question  @relation(fields: [questionId], references: [id])
+  user        User      @relation(fields: [userId], references: [id])
+  votes       Vote[]
+
+  @@index([questionId, isAccepted])
+  @@index([voteScore])
+}
+
+model Tag {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  questions Question[]
+}
+
+model Vote {
+  id         String    @id @default(cuid())
+  userId     String
+  questionId String?
+  answerId   String?
+  value      Int
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id])
+  question   Question? @relation(fields: [questionId], references: [id])
+  answer     Answer?   @relation(fields: [answerId], references: [id])
+
+  @@index([questionId])
+  @@index([answerId])
+}
+
+model TopicFollow {
+  id        String   @id @default(cuid())
+  userId    String
+  topicId   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  topic     Topic    @relation(fields: [topicId], references: [id])
+
+  @@unique([userId, topicId])
+  @@index([topicId])
+}
